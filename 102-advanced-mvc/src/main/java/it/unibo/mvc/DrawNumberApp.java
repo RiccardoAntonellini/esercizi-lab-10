@@ -1,15 +1,20 @@
 package it.unibo.mvc;
 
+import java.io.File;
 import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.io.PrintStream;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 /**
  */
 public final class DrawNumberApp implements DrawNumberViewObserver {
-    private static final int MIN = 0;
-    private static final int MAX = 100;
-    private static final int ATTEMPTS = 10;
+    private static final String SEP = File.separator;
+    private static int MIN;
+    private static int MAX;
+    private static int ATTEMPTS;
 
     private final DrawNumber model;
     private final List<DrawNumberView> views;
@@ -27,7 +32,23 @@ public final class DrawNumberApp implements DrawNumberViewObserver {
             view.setObserver(this);
             view.start();
         }
+        startReading();
         this.model = new DrawNumberImpl(MIN, MAX, ATTEMPTS);
+    }
+
+    public void startReading() {
+        try {
+            FileInfoReader fr = new FileInfoReader("config.yml");
+            Map<String, Integer> data = fr.read();
+            MIN = data.get("minimum");
+            MAX = data.get("maximum");
+            ATTEMPTS = data.get("attempts");
+        } catch (final IOException e) {
+            System.out.println("error during extraction from file, message: "+ e.getMessage());
+            MIN = 0;
+            MAX = 100;
+            ATTEMPTS = 10;
+        }
     }
 
     @Override
@@ -63,10 +84,14 @@ public final class DrawNumberApp implements DrawNumberViewObserver {
     /**
      * @param args
      *            ignored
-     * @throws FileNotFoundException 
+     * @throws FileNotFoundException
      */
     public static void main(final String... args) throws FileNotFoundException {
-        new DrawNumberApp(new DrawNumberViewImpl());
+        DrawNumberViewImpl gui1 = new DrawNumberViewImpl();
+        DrawNumberViewImpl gui2 = new DrawNumberViewImpl();
+        PrintStreamView cli1 = new PrintStreamView(System.out);
+        PrintStream inpstr = new PrintStream(new File(System.getProperty("user.home") + SEP + "logger.txt"));
+        PrintStreamView log1 = new PrintStreamView(inpstr);
+        new DrawNumberApp(gui1, gui2, cli1, log1);
     }
-
 }
